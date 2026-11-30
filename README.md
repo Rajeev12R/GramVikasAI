@@ -1,5 +1,7 @@
 # GramVikas AI – upgraded project
 
+### Deployment Link: https://gramvikasai.onrender.com/
+
 ## New capabilities
 - Custom staff workspace at `/operations/admin/` (requires a Django staff account).
 - User and business directories, report review queue, government scheme library.
