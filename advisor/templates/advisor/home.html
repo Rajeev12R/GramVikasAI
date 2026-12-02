@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+
+{% block title %}GramVikas AI · Hyper-Local Rural Financial Structuring{% endblock %}
+
+{% block extra_head %}
+<style>
+    .gv-hero-bg {
+        background:
+            radial-gradient(60rem 30rem at 82% 8%, rgba(16, 185, 129, 0.12), transparent 60%),
+            radial-gradient(45rem 25rem at 12% 18%, rgba(15, 23, 42, 0.05), transparent 65%),
+            linear-gradient(to bottom, #ffffff 0%, #f8fafc 100%);
+    }
+    .gv-grid-overlay {
+        background-image:
+            linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+        background-size: 36px 36px;
+    }
+    .gv-container { max-width: 1200px; margin: 0 auto; padding: 0 1.25rem; }
+    .gv-hero-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+        align-items: center;
+        padding: 3.5rem 0 4rem;
+    }
+    @media (min-width: 1024px) {
+        .gv-hero-grid {
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 3rem;
+            padding: 4.5rem 0 5rem;
+        }
+    }
+    .gv-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.875rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #065f46;
+        background: rgba(236, 253, 245, 0.9);
+        border: 1px solid rgba(167, 243, 208, 0.9);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .gv-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: #10b981;
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+    .gv-h1 {
+        margin-top: 1.25rem;
+        font-size: 2.25rem;
+        line-height: 1.08;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        color: #0f172a;
+    }
+    @media (min-width: 640px) {
+        .gv-h1 { font-size: 3.25rem; }
+    }
+    .gv-grad-text {
+        background: linear-gradient(135deg, #059669 0%, #0f766e 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .gv-lead {
+        margin-top: 1.25rem;
+        font-size: 1rem;
+        line-height: 1.65;
+        color: #475569;
+        max-width: 34rem;
+    }
+    .gv-cta-row {
+        margin-top: 1.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+    }
+    .gv-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.85rem 1.5rem;
+        border-radius: 0.875rem;
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 0.875rem;
+        font-weight: 600;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
+        transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    }
+    .gv-btn-primary:hover {
+        background: #047857;
+        transform: translateY(-1px);
+        box-shadow: 0 14px 28px -6px rgba(4, 120, 87, 0.3);
+    }
+    .gv-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.85rem 1.25rem;
+        border-radius: 0.875rem;
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #e2e8f0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .gv-btn-secondary:hover {
+        border-color: #cbd5e1;
+        background: #f8fafc;
+    }
+    .gv-trust {
+        margin-top: 2rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.25rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #64748b;
+    }
+    .gv-trust-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    /* Interactive Preview Card */
+    .gv-preview-shell {
+        background: #0f172a;
+        color: #ffffff;
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow:
+            0 25px 50px -12px rgba(15, 23, 42, 0.28),
+            0 0 0 1px rgba(15, 23, 42, 0.05);
+    }
+    .gv-tab-bar {
+        display: flex;
+        gap: 0.375rem;
+        background: rgba(255, 255, 255, 0.06);
+        padding: 0.25rem;
+        border-radius: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+    .gv-tab {
+        flex: 1;
+        padding: 0.45rem 0.6rem;
+        border-radius: 0.55rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #94a3b8;
+        text-align: center;
+        transition: all 150ms ease;
+    }
+    .gv-tab.active {
+        background: #ffffff;
+        color: #0f172a;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+    .gv-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+    }
+    .gv-kpi-box {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 0.875rem;
+        padding: 0.75rem;
+    }
+    .gv-meter-track {
+        height: 6px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        margin-top: 0.75rem;
+    }
+    .gv-meter-fill {
+        height: 100%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #10b981, #34d399);
+        transition: width 350ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gv-scheme-chip {
+        margin-top: 1rem;
+        padding: 0.75rem 0.875rem;
+        border-radius: 0.875rem;
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        font-size: 0.75rem;
+    }
+
+    /* Bento Grid */
+    .gv-bento-section { padding: 3.5rem 0 4.5rem; }
+    .gv-bento-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+    @media (min-width: 768px) {
+        .gv-bento-grid {
+            grid-template-columns: repeat(12, 1fr);
+        }
+        .gv-span-7 { grid-column: span 7; }
+        .gv-span-5 { grid-column: span 5; }
+    }
+    .gv-bento-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.25rem;
+        padding: 1.5rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .gv-bento-card:hover {
+        transform: translateY(-2px);
+        border-color: #cbd5e1;
+        box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.08);
+    }
+    .gv-icon-badge {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.875rem;
+        font-weight: 700;
+        margin-bottom: 0.875rem;
+    }
+    .gv-cta-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%);
+        border-radius: 1.5rem;
+        padding: 2.5rem 2rem;
+        color: #ffffff;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: 4rem;
+        box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gv-hero-bg gv-grid-overlay">
+    <div class="gv-container">
+        <div class="gv-hero-grid">
+            <!-- Left: Editorial Value Prop -->
+            <div>
+                <span class="gv-pill">
+                    <span class="gv-dot"></span>
+                    Hyper-Local AI · Rural Financial Structuring
+                </span>
+
+                <h1 class="gv-h1">
+                    Structure rural business capital <span class="gv-grad-text">before you borrow</span>.
+                </h1>
+
+                <p class="gv-lead">
+                    Describe your village enterprise in plain English, Hindi, or Hinglish. GramVikas AI calculates your capital gap, enforces a 40% safe-EMI ceiling, grounds prices in local markets, and builds a 1-click bank-ready dossier.
+                </p>
+
+                <div class="gv-cta-row">
+                    <a href="{% url 'advisor:workbench' %}" class="gv-btn-primary">
+                        <span>Open AI Workbench</span>
+                        <span>→</span>
+                    </a>
+                    <a href="{% url 'advisor:new_session' %}" class="gv-btn-secondary">
+                        <span>Start Fresh Plan</span>
+                    </a>
+                </div>
+
+                <div class="gv-trust">
+                    <span class="gv-trust-item">✓ No jargon or multi-page forms</span>
+                    <span class="gv-trust-item">✓ 40% Safe-EMI guardrail</span>
+                    <span class="gv-trust-item">✓ 1-Click Bank PDF &amp; WhatsApp</span>
+                </div>
+            </div>
+
+            <!-- Right: Interactive Live Structuring Simulator -->
+            <div class="gv-preview-shell">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live Structuring Preview</span>
+                    <span class="text-[11px] font-semibold text-emerald-400">Interactive Demo</span>
+                </div>
+
+                <div class="gv-tab-bar" role="tablist">
+                    <button type="button" class="gv-tab active" onclick="selectPreview('dairy', this)">Dairy · Punjab</button>
+                    <button type="button" class="gv-tab" onclick="selectPreview('kirana', this)">Kirana · UP</button>
+                    <button type="button" class="gv-tab" onclick="selectPreview('tailoring', this)">Tailoring · Raj</button>
+                </div>
+
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <div id="pv-title" class="text-base font-bold text-white">2-Buffalo Dairy · Nabha, Patiala</div>
+                        <div id="pv-verdict" class="text-xs text-emerald-400 font-semibold mt-0.5">Bankable &amp; Safe · Readiness 84/100</div>
+                    </div>
+                    <span id="pv-score" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-extrabold text-white">84/100</span>
+                </div>
+
+                <div class="gv-meter-track">
+                    <div id="pv-meter" class="gv-meter-fill" style="width: 84%;"></div>
+                </div>
+
+                <div class="gv-kpi-grid">
+                    <div class="gv-kpi-box">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Capital Gap</div>
+                        <div id="pv-gap" class="text-sm font-extrabold text-white mt-1">₹80,000</div>
+                    </div>
+                    <div class="gv-kpi-box">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Safe EMI</div>
+                        <div id="pv-emi" class="text-sm font-extrabold text-emerald-400 mt-1">₹3,692/mo</div>
+                    </div>
+                    <div class="gv-kpi-box">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Net Income</div>
+                        <div id="pv-net" class="text-sm font-extrabold text-white mt-1">₹17,308/mo</div>
+                    </div>
+                </div>
+
+                <div class="gv-scheme-chip">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Gap-Matched Funding</div>
+                    <div id="pv-scheme" class="text-xs text-slate-200 mt-1">PMMY Mudra Kishore + NLM Dairy Subsidy · Covers ₹80,000 gap without collateral.</div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                    <span id="pv-market">Local rate: ~₹58–₹68/L (Verka/local)</span>
+                    <a href="{% url 'advisor:workbench' %}" class="text-emerald-400 font-semibold hover:underline">Test yours →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bento Feature Grid -->
+<section class="gv-bento-section">
+    <div class="gv-container">
+        <div class="max-w-xl">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Built for Real Rural Decisions</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Everything you need from idea to bank branch</h2>
+        </div>
+
+        <div class="gv-bento-grid">
+            <!-- Card 1 -->
+            <div class="gv-bento-card gv-span-7">
+                <div class="gv-icon-badge bg-slate-100 text-slate-900">01</div>
+                <h3 class="text-base font-bold text-slate-900">Conversational Plain-English Intake</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    No confusing financial jargon like "variable cost ratio." Just tell the assistant what you want to start, your village/district, your own cash, and expected monthly sales &amp; expenses.
+                </p>
+                <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-700">
+                    <span class="font-semibold text-slate-900">“I have ₹40,000, setup needs ₹1.2 lakh, expecting ₹35,000 sales…”</span>
+                    <span class="block text-[11px] text-emerald-700 font-semibold mt-1">→ Auto-extracts ₹80,000 gap &amp; builds 3 loan structures live</span>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="gv-bento-card gv-span-5">
+                <div class="gv-icon-badge bg-emerald-50 text-emerald-700">02</div>
+                <h3 class="text-base font-bold text-slate-900">40% Safe-EMI Guardrail</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    Prevents over-borrowing by capping monthly loan EMI at 40% of operating profit—comparing Low-Risk, Recommended, and Full-Loan paths side by side.
+                </p>
+                <div class="mt-4 flex items-center gap-2 text-[11px] font-semibold">
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Safe ≤ 40% profit</span>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">Restructure if higher</span>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="gv-bento-card gv-span-5">
+                <div class="gv-icon-badge bg-emerald-50 text-emerald-700">03</div>
+                <h3 class="text-base font-bold text-slate-900">Live Local Market Grounding</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    Uses live search grounding and regional benchmarks to surface real district procurement rates, local mandis/cooperatives, and seasonal margin risks.
+                </p>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="gv-bento-card gv-span-7">
+                <div class="gv-icon-badge bg-slate-100 text-slate-900">04</div>
+                <h3 class="text-base font-bold text-slate-900">1-Click Bank Dossier &amp; WhatsApp Summary</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    Export a clean 1-page printable feasibility &amp; credit dossier with an exact bank-visit document checklist (Aadhaar, PAN, quotations, KCC/Mudra tier) or copy a WhatsApp-ready summary in one click.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Bottom CTA Banner -->
+<div class="gv-container">
+    <div class="gv-cta-banner">
+        <div>
+            <h2 class="text-xl font-extrabold text-white">Ready to structure your business plan?</h2>
+            <p class="text-xs text-slate-300 mt-1">Start immediately with zero signup wall, or create an account to save your plans.</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+            <a href="{% url 'advisor:workbench' %}"
+               class="px-5 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-emerald-50 transition">
+                Launch AI Workbench →
+            </a>
+            <a href="{% url 'register' %}"
+               class="px-4 py-2.5 rounded-xl bg-white/10 text-white border border-white/20 text-xs font-semibold hover:bg-white/20 transition">
+                Save Plans
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+const PREVIEWS = {
+    dairy: {
+        title: "2-Buffalo Dairy · Nabha, Patiala",
+        verdict: "Bankable & Safe · Readiness 84/100",
+        score: "84/100",
+        width: "84%",
+        gap: "₹80,000",
+        emi: "₹3,692/mo",
+        net: "₹17,308/mo",
+        scheme: "PMMY Mudra Kishore + NLM Dairy Subsidy · Covers ₹80,000 gap without collateral.",
+        market: "Local rate: ~₹58–₹68/L (Verka/local)"
+    },
+    kirana: {
+        title: "Village Kirana Store · Barabanki, UP",
+        verdict: "Bankable & Safe · Readiness 84/100",
+        score: "84/100",
+        width: "84%",
+        gap: "₹40,000",
+        emi: "₹1,846/mo",
+        net: "₹15,154/mo",
+        scheme: "PMMY Mudra Shishu (up to ₹50,000) · Zero-collateral micro-credit for stock.",
+        market: "Margin: 12%–18% staples · 20%–25% FMCG"
+    },
+    tailoring: {
+        title: "Tailoring & Uniforms · Sikar, Rajasthan",
+        verdict: "Bankable & Safe · Readiness 84/100",
+        score: "84/100",
+        width: "84%",
+        gap: "₹40,000",
+        emi: "₹1,846/mo",
+        net: "₹15,154/mo",
+        scheme: "PMEGP Rural 25%–35% Subsidy + Mudra Shishu · Lowers effective principal.",
+        market: "Peak demand: School terms & wedding season"
+    }
+};
+
+function selectPreview(key, btn) {
+    const p = PREVIEWS[key];
+    if (!p) return;
+    document.querySelectorAll(".gv-tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("pv-title").textContent = p.title;
+    document.getElementById("pv-verdict").textContent = p.verdict;
+    document.getElementById("pv-score").textContent = p.score;
+    document.getElementById("pv-meter").style.width = p.width;
+    document.getElementById("pv-gap").textContent = p.gap;
+    document.getElementById("pv-emi").textContent = p.emi;
+    document.getElementById("pv-net").textContent = p.net;
+    document.getElementById("pv-scheme").textContent = p.scheme;
+    document.getElementById("pv-market").textContent = p.market;
+}
+</script>
+{% endblock %}

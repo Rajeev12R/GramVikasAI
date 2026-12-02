@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+
+{% block title %}{{ active_session.title }} · GramVikas AI{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 flex flex-col gap-3">
+
+    <!-- Minimal Plan Switcher -->
+    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <span class="text-[11px] font-semibold text-slate-400 shrink-0">Plans</span>
+        {% for s in recent_sessions %}
+            <a href="{% url 'advisor:session_detail' s.id %}"
+               class="shrink-0 px-3 py-1 rounded-full text-xs font-medium transition {% if s.id == active_session.id %}bg-slate-900 text-white shadow-sm{% else %}bg-white text-slate-600 border border-slate-200/80 hover:border-slate-300{% endif %}">
+                {{ s.title|truncatechars:26 }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <!-- Sleek Split-Screen Workspace -->
+    <div class="grid lg:grid-cols-12 gap-5 flex-1 items-stretch">
+
+        <!-- LEFT: Conversational AI Assistant -->
+        <section class="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl shadow-sm flex flex-col h-[540px] lg:h-[calc(100vh-8.5rem)] overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h1 class="text-sm font-bold text-slate-900">AI Business Advisor</h1>
+                    <p class="text-[11px] text-slate-400">Describe your idea or ask "what if" in plain language</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Ready
+                </span>
+            </div>
+
+            <!-- Messages -->
+            <div id="chat-thread" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-slate-50/40">
+                {% for msg in chat_messages %}
+                    <div class="flex {% if msg.role == 'user' %}justify-end{% else %}justify-start{% endif %}">
+                        <div class="max-w-[86%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed whitespace-pre-line {% if msg.role == 'user' %}bg-slate-900 text-white rounded-br-sm{% else %}bg-white border border-slate-200/80 text-slate-700 rounded-bl-sm shadow-sm{% endif %}">{{ msg.content }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Sample Chips -->
+            <div class="px-4 py-2 border-t border-slate-100 bg-white flex gap-1.5 overflow-x-auto">
+                <button type="button" onclick="sendQuickPrompt(this.dataset.prompt)"
+                        data-prompt="I want to start a 2-buffalo dairy in Nabha, Patiala, Punjab. I have ₹40,000, setup needs ₹1,20,000, expecting ₹35,000 monthly sales and ₹14,000 monthly expenses."
+                        class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-600 transition">
+                    Dairy · Punjab
+                </button>
+                <button type="button" onclick="sendQuickPrompt(this.dataset.prompt)"
+                        data-prompt="Opening a village kirana store in Barabanki, UP. Own capital ₹50,000, setup cost ₹90,000, monthly sales ₹65,000, monthly stock and rent ₹48,000."
+                        class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-600 transition">
+                    Kirana · UP
+                </button>
+                <button type="button" onclick="sendQuickPrompt(this.dataset.prompt)"
+                        data-prompt="Tailoring and school uniform unit in Sikar, Rajasthan. I have ₹25,000, need ₹65,000 total, expected sales ₹28,000/month, expenses ₹11,000/month."
+                        class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-600 transition">
+                    Tailoring · Rajasthan
+                </button>
+            </div>
+
+            <!-- Composer -->
+            <form id="chat-form" class="p-3 bg-white border-t border-slate-100">
+                {% csrf_token %}
+                <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 focus-within:bg-white focus-within:border-slate-400 transition">
+                    <input id="chat-input" type="text" autocomplete="off"
+                           placeholder="Ask or update numbers (e.g. 'What if sales drop 20%?')..."
+                           class="flex-1 bg-transparent py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none">
+                    <button id="chat-send-btn" type="submit"
+                            class="w-8 h-8 rounded-xl bg-slate-900 hover:bg-brand-700 text-white flex items-center justify-center text-sm font-bold transition disabled:opacity-40">
+                        ↑
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- RIGHT: Live Financial Structuring Workbench -->
+        <section class="lg:col-span-7 flex flex-col gap-4 lg:h-[calc(100vh-8.5rem)] lg:overflow-y-auto pr-0.5">
+
+            <!-- Clean Context Header + Collapsible Edit Drawer -->
+            <div class="bg-white border border-slate-200/90 rounded-2xl px-5 py-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="wb-title" class="text-base font-bold text-slate-900">{{ active_session.title }}</h2>
+                            <span id="save-indicator" class="text-[11px] font-semibold text-emerald-600 hidden">Saved</span>
+                        </div>
+                        <p id="wb-subtitle" class="text-xs text-slate-400 mt-0.5">Live capital structure, safe EMI, and hyper-local guidance</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{% url 'advisor:session_dossier' active_session.id %}"
+                           class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-brand-700 transition">
+                            Bank Dossier (PDF)
+                        </a>
+                        <button id="copy-wa-btn" type="button" onclick="copyWhatsAppSummary()"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 hover:bg-emerald-100 transition">
+                            Copy WhatsApp
+                        </button>
+                        <button id="toggle-inputs-btn" type="button" onclick="toggleInputs()"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 transition">
+                            Edit numbers
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Plain-English Inputs -->
+                <div id="inputs-drawer" class="hidden mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="col-span-2">
+                        <label class="block font-semibold text-slate-500 mb-1">Business Idea</label>
+                        <input id="f-business_idea" type="text" placeholder="e.g. 2-Buffalo Dairy"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium focus:outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Sector</label>
+                        <select id="f-sector" class="wb-input w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs bg-white focus:outline-none focus:border-slate-400">
+                            <option value="">Auto-detect</option>
+                            {% for val, label in sector_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">District</label>
+                        <input id="f-district" type="text" placeholder="Patiala"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-slate-400">
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Own Capital (₹)</label>
+                        <input id="f-own_capital" type="number" min="0" placeholder="40000"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Setup Cost (₹)</label>
+                        <input id="f-total_setup_cost" type="number" min="0" placeholder="120000"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Monthly Sales (₹)</label>
+                        <input id="f-expected_monthly_sales" type="number" min="0" placeholder="35000"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Monthly Expenses (₹)</label>
+                        <input id="f-monthly_operating_costs" type="number" min="0" placeholder="14000"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:border-slate-400">
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">State</label>
+                        <input id="f-state" type="text" placeholder="Punjab"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Village / Block</label>
+                        <input id="f-village" type="text" placeholder="Nabha"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Tenure (Months)</label>
+                        <input id="f-loan_tenure_months" type="number" min="6" max="84" value="24"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-500 mb-1">Interest (% p.a.)</label>
+                        <input id="f-annual_interest_rate" type="number" min="0" max="36" step="0.5" value="10"
+                               class="wb-input w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-slate-400">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Financial Structuring Canvas -->
+            <div id="workbench-output" class="space-y-4"></div>
+
+        </section>
+    </div>
+</div>
+
+{{ fields_data|json_script:"fields-data" }}
+{{ snapshot_data|json_script:"snapshot-data" }}
+{{ insights_data|json_script:"insights-data" }}
+
+<script>
+const CHAT_URL = "{% url 'advisor:chat_api' active_session.id %}";
+const UPDATE_URL = "{% url 'advisor:update_workbench_api' active_session.id %}";
+const CSRF_TOKEN = document.querySelector("[name=csrfmiddlewaretoken]").value;
+
+let currentFields = JSON.parse(document.getElementById("fields-data").textContent);
+let currentSnapshot = JSON.parse(document.getElementById("snapshot-data").textContent);
+let currentInsights = JSON.parse(document.getElementById("insights-data").textContent);
+
+const fieldIds = [
+    "business_idea", "sector", "village", "district", "state",
+    "own_capital", "total_setup_cost", "expected_monthly_sales",
+    "monthly_operating_costs", "loan_tenure_months", "annual_interest_rate"
+];
+
+function copyWhatsAppSummary() {
+    const btn = document.getElementById("copy-wa-btn");
+    if (!currentSnapshot || !currentSnapshot.ready) {
+        btn.textContent = "Add numbers first";
+        setTimeout(() => { btn.textContent = "Copy WhatsApp"; }, 1800);
+        return;
+    }
+    const rec = (currentSnapshot.scenarios || []).find(s => s.key === "recommended") || (currentSnapshot.scenarios || [])[0];
+    const scheme = (currentSnapshot.matched_schemes || [])[0];
+    const title = (currentFields && (currentFields.business_idea || currentFields.title)) || "Business Plan";
+    const loc = [currentFields.village, currentFields.district, currentFields.state].filter(Boolean).join(", ");
+    const text = [
+        `*GramVikas AI · Business Plan Summary*`,
+        `Business: ${title}${loc ? " (" + loc + ")" : ""}`,
+        `Setup Cost: ${formatINR(currentSnapshot.total_setup_cost)} | Own Capital: ${formatINR(currentSnapshot.own_capital)}`,
+        `Funding Gap: ${formatINR(currentSnapshot.capital_gap)}`,
+        `Verdict: ${currentSnapshot.verdict} (${currentSnapshot.readiness_score}/100)`,
+        rec ? `Recommended Loan: ${formatINR(rec.loan)} | EMI: ${formatINR(rec.emi)}/mo | Net Income: ${formatINR(rec.net_monthly_income)}/mo` : "",
+        scheme ? `Best Support: ${scheme.name}` : "",
+    ].filter(Boolean).join("\n");
+
+    navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = "Copied ✓";
+        setTimeout(() => { btn.textContent = "Copy WhatsApp"; }, 1800);
+    });
+}
+
+function toggleInputs() {
+    const drawer = document.getElementById("inputs-drawer");
+    const btn = document.getElementById("toggle-inputs-btn");
+    const isHidden = drawer.classList.contains("hidden");
+    drawer.classList.toggle("hidden");
+    btn.textContent = isHidden ? "Hide numbers" : "Edit numbers";
+}
+
+function formatINR(num) {
+    if (num === null || num === undefined || num === "") return "—";
+    return "₹" + Number(num).toLocaleString("en-IN");
+}
+
+function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str || "";
+    return div.innerHTML;
+}
+
+function syncInputs(fields) {
+    if (fields.title) {
+        document.getElementById("wb-title").textContent = fields.title;
+    }
+    fieldIds.forEach(k => {
+        const el = document.getElementById("f-" + k);
+        if (el && fields[k] !== undefined && fields[k] !== null) {
+            el.value = fields[k];
+        }
+    });
+}
+
+function renderWorkbench(snapshot, insights) {
+    const container = document.getElementById("workbench-output");
+    if (!snapshot || !snapshot.ready) {
+        container.innerHTML = `
+            <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+                <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-3 text-lg">₹</div>
+                <h3 class="text-sm font-bold text-slate-900">Start by describing your business on the left</h3>
+                <p class="text-xs text-slate-500 mt-1.5 max-w-sm mx-auto leading-relaxed">
+                    Or click a sample prompt below the chat. Your capital gap, safe EMI ceiling, and 3 funding structures will appear here live.
+                </p>
+            </div>
+        `;
+        return;
+    }
+
+    const toneBadge = {
+        good: "bg-emerald-500/15 text-emerald-300 border-emerald-400/20",
+        warn: "bg-amber-500/15 text-amber-300 border-amber-400/20",
+        danger: "bg-rose-500/15 text-rose-300 border-rose-400/20",
+    }[snapshot.verdict_tone] || "bg-slate-700 text-slate-200 border-slate-600";
+
+    const scenariosHtml = (snapshot.scenarios || []).map(s => {
+        const isRec = s.key === "recommended";
+        return `
+            <div class="rounded-2xl p-4 border transition ${isRec ? "border-brand-600 bg-brand-50/40 shadow-sm" : "border-slate-200/90 bg-white"}">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="text-xs font-bold text-slate-900">${escapeHtml(s.name)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isRec ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-600"}">${escapeHtml(s.badge)}</span>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">Loan</span><span class="font-semibold text-slate-900">${formatINR(s.loan)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Monthly EMI</span><span class="font-semibold text-slate-900">${formatINR(s.emi)}/mo</span></div>
+                    <div class="flex justify-between pt-1.5 border-t border-slate-200/60"><span class="text-slate-500">Net Take-Home</span><span class="font-bold ${s.net_monthly_income >= 0 ? "text-emerald-700" : "text-rose-700"}">${formatINR(s.net_monthly_income)}/mo</span></div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-3 leading-snug">${escapeHtml(s.note)}</p>
+            </div>
+        `;
+    }).join("");
+
+    const schemesHtml = (snapshot.matched_schemes || []).map(sc => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-xs font-bold text-slate-900">${escapeHtml(sc.name)}</div>
+            <p class="text-[11px] text-slate-600 mt-1">${escapeHtml(sc.fit)}</p>
+            <p class="text-[11px] font-semibold text-brand-700 mt-1">${escapeHtml(sc.impact)}</p>
+        </div>
+    `).join("");
+
+    const actionsHtml = ((insights && insights.next_actions) || []).map(a => `<li>• ${escapeHtml(a)}</li>`).join("");
+    const mg = insights && insights.market_grounding;
+    const groundingHtml = mg ? `
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Live Local Market &amp; Price Grounding</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${mg.source === 'live_web' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(mg.source_label)}</span>
+            </div>
+            <p class="text-xs text-slate-600"><strong class="text-slate-900">Local Rates (${escapeHtml(mg.location)}):</strong> ${escapeHtml(mg.local_prices)}</p>
+            <p class="text-xs text-slate-600"><strong class="text-slate-900">Buyer Channels:</strong> ${escapeHtml(mg.buyer_channels)}</p>
+            ${mg.competition_note ? `<p class="text-xs text-slate-600"><strong class="text-slate-900">Margin Reality:</strong> ${escapeHtml(mg.competition_note)}</p>` : ""}
+        </div>
+    ` : "";
+
+    container.innerHTML = `
+        <!-- Sleek Dark Hero Verdict -->
+        <div class="rounded-2xl bg-slate-900 text-white p-5 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${toneBadge}">
+                        ${escapeHtml(snapshot.verdict)} · ${snapshot.readiness_score}/100
+                    </span>
+                    <p class="text-xs text-slate-300 mt-2.5 max-w-xl leading-relaxed">${escapeHtml(snapshot.verdict_note)}</p>
+                </div>
+                <div class="grid grid-cols-3 gap-4 text-right shrink-0">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Gap</div>
+                        <div class="text-sm font-bold mt-0.5">${formatINR(snapshot.capital_gap)}</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Safe EMI</div>
+                        <div class="text-sm font-bold text-emerald-400 mt-0.5">${formatINR(snapshot.safe_emi_limit)}/mo</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Op. Profit</div>
+                        <div class="text-sm font-bold mt-0.5">${formatINR(snapshot.monthly_operating_profit)}/mo</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 Capital Structure Cards -->
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Capital & Loan Options · ${snapshot.tenure_months}m @ ${snapshot.interest_rate}%</h3>
+                ${snapshot.payback_months ? `<span class="text-[11px] font-medium text-slate-500">Payback ~${snapshot.payback_months} mo</span>` : ""}
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">${scenariosHtml}</div>
+        </div>
+
+        <!-- Gap-Matched Support & Hyper-Local Context -->
+        <div class="grid sm:grid-cols-2 gap-4">
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Gap-Matched Funding</h3>
+                <div class="space-y-2.5">${schemesHtml || '<p class="text-xs text-slate-500">No external credit scheme needed.</p>'}</div>
+            </div>
+
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Hyper-Local Context</h3>
+                <p class="text-xs text-slate-600"><strong class="text-slate-900">Demand:</strong> ${escapeHtml((insights && insights.local_demand) || "")}</p>
+                <p class="text-xs text-slate-600"><strong class="text-slate-900">Risk:</strong> ${escapeHtml((insights && insights.seasonal_risk) || "")}</p>
+                <p class="text-xs text-slate-600"><strong class="text-slate-900">Tip:</strong> ${escapeHtml((insights && insights.cost_saving_tip) || "")}</p>
+                ${actionsHtml ? `<ul class="text-[11px] text-slate-600 space-y-1 pt-2 border-t border-slate-100">${actionsHtml}</ul>` : ""}
+            </div>
+        </div>
+        ${groundingHtml}
+    `;
+}
+
+function appendMessage(role, content) {
+    const thread = document.getElementById("chat-thread");
+    const wrapper = document.createElement("div");
+    wrapper.className = "flex " + (role === "user" ? "justify-end" : "justify-start");
+    const bubble = document.createElement("div");
+    bubble.className = "max-w-[86%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed whitespace-pre-line " + (
+        role === "user"
+            ? "bg-slate-900 text-white rounded-br-sm"
+            : "bg-white border border-slate-200/80 text-slate-700 rounded-bl-sm shadow-sm"
+    );
+    bubble.textContent = content;
+    wrapper.appendChild(bubble);
+    thread.appendChild(wrapper);
+    thread.scrollTop = thread.scrollHeight;
+}
+
+let isSending = false;
+
+async function sendMessage(text) {
+    const btn = document.getElementById("chat-send-btn");
+    const input = document.getElementById("chat-input");
+    if (isSending || !text.trim()) return;
+
+    isSending = true;
+    appendMessage("user", text);
+    input.value = "";
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(CHAT_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": CSRF_TOKEN,
+            },
+            body: JSON.stringify({ message: text }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            currentFields = data.fields;
+            currentSnapshot = data.snapshot;
+            currentInsights = data.insights;
+            appendMessage("assistant", data.reply);
+            syncInputs(data.fields);
+            renderWorkbench(data.snapshot, data.insights);
+        } else {
+            appendMessage("assistant", data.error || "Something went wrong. Please try again.");
+        }
+    } catch (e) {
+        appendMessage("assistant", "Network error. Please try again.");
+    } finally {
+        isSending = false;
+        btn.disabled = false;
+    }
+}
+
+function sendQuickPrompt(text) {
+    sendMessage(text);
+}
+
+document.getElementById("chat-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    sendMessage(document.getElementById("chat-input").value);
+});
+
+let debounceTimer = null;
+document.querySelectorAll(".wb-input").forEach(el => {
+    el.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(async () => {
+            const payload = {};
+            fieldIds.forEach(k => {
+                payload[k] = document.getElementById("f-" + k).value;
+            });
+            const res = await fetch(UPDATE_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": CSRF_TOKEN,
+                },
+                body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                currentFields = data.fields;
+                currentSnapshot = data.snapshot;
+                currentInsights = data.insights;
+                syncInputs(data.fields);
+                renderWorkbench(data.snapshot, data.insights);
+                const badge = document.getElementById("save-indicator");
+                badge.classList.remove("hidden");
+                setTimeout(() => badge.classList.add("hidden"), 1500);
+            }
+        }, 350);
+    });
+});
+
+syncInputs(currentFields);
+renderWorkbench(currentSnapshot, currentInsights);
+const threadEl = document.getElementById("chat-thread");
+threadEl.scrollTop = threadEl.scrollHeight;
+</script>
+{% endblock %}

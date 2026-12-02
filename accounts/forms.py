@@ -4,13 +4,15 @@ from django.contrib.auth.models import User
 
 
 class RegisterForm(forms.Form):
-    """Simple entrepreneur signup with username, optional email, and a 4+ char password."""
+    """Email-based signup enforcing unique email and 4+ char password."""
 
-    username = forms.CharField(
-        max_length=150,
-        error_messages={"required": "Please enter a username."},
+    email = forms.EmailField(
+        required=True,
+        error_messages={
+            "required": "Please enter your email address.",
+            "invalid": "Please enter a valid email address.",
+        },
     )
-    email = forms.EmailField(required=False)
     password = forms.CharField(
         min_length=4,
         widget=forms.PasswordInput,
@@ -20,31 +22,37 @@ class RegisterForm(forms.Form):
         },
     )
 
-    def clean_username(self):
-        username = self.cleaned_data["username"].strip()
-        if not username:
-            raise forms.ValidationError("Please enter a valid username.")
-        if User.objects.filter(username__iexact=username).exists():
-            raise forms.ValidationError("This username is already taken. Please try another.")
-        return username
-
     def clean_email(self):
-        return (self.cleaned_data.get("email") or "").strip().lower()
+        email = (self.cleaned_data.get("email") or "").strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("An account with this email already exists. Please sign in.")
+        return email
 
     def save(self):
+        email = self.cleaned_data["email"]
+        base_username = email[:140]
+        username = base_username
+        counter = 1
+        while User.objects.filter(username__iexact=username).exists():
+            username = f"{base_username[:135]}_{counter}"
+            counter += 1
+
         return User.objects.create_user(
-            username=self.cleaned_data["username"],
-            email=self.cleaned_data["email"],
+            username=username,
+            email=email,
             password=self.cleaned_data["password"],
         )
 
 
 class LoginForm(forms.Form):
-    """Flexible login accepting username (case-insensitive) or email."""
+    """Email-based login (case-insensitive)."""
 
-    username = forms.CharField(
-        max_length=150,
-        error_messages={"required": "Please enter your username or email."},
+    email = forms.EmailField(
+        required=True,
+        error_messages={
+            "required": "Please enter your email address.",
+            "invalid": "Please enter a valid email address.",
+        },
     )
     password = forms.CharField(
         widget=forms.PasswordInput,
@@ -58,21 +66,19 @@ class LoginForm(forms.Form):
 
     def clean(self):
         cleaned_data = super().clean()
-        identifier = (cleaned_data.get("username") or "").strip()
+        email = (cleaned_data.get("email") or "").strip().lower()
         password = cleaned_data.get("password")
 
-        if identifier and password:
-            user = authenticate(self.request, username=identifier, password=password)
-            if user is None:
-                matched_user = (
-                    User.objects.filter(username__iexact=identifier).first()
-                    or User.objects.filter(email__iexact=identifier).first()
-                )
-                if matched_user is not None:
-                    user = authenticate(self.request, username=matched_user.username, password=password)
+        if email and password:
+            matched_user = User.objects.filter(email__iexact=email).first()
+            user = (
+                authenticate(self.request, username=matched_user.username, password=password)
+                if matched_user is not None
+                else None
+            )
 
             if user is None:
-                raise forms.ValidationError("Incorrect username/email or password. Please try again.")
+                raise forms.ValidationError("Incorrect email or password. Please try again.")
             if not user.is_active:
                 raise forms.ValidationError("This account is inactive.")
             self.user_cache = user

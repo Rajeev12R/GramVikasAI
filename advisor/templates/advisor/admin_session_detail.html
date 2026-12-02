@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Session Summary · Admin Portal{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <a href="{% url 'advisor:admin_portal' %}" class="text-xs font-semibold text-brand-700 hover:underline">← Back to Admin Portal</a>
+            <h1 class="text-xl font-extrabold text-slate-900 mt-1">{{ target_session.business_idea|default:target_session.title }}</h1>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Entrepreneur: {% if target_session.user %}{{ target_session.user.username }}{% else %}Guest{% endif %}
+                · Sector: <span class="capitalize">{{ target_session.sector|default:"—" }}</span>
+                · Location: {{ target_session.village|default:"" }} {{ target_session.district|default:"" }} {{ target_session.state|default:"" }}
+            </p>
+        </div>
+    </div>
+
+    {% if snapshot.ready %}
+        <!-- Financial Summary Hero -->
+        <div class="rounded-2xl bg-slate-900 text-white p-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400">Financial Structuring Verdict</div>
+                    <div class="text-lg font-extrabold mt-0.5">{{ snapshot.verdict }} · {{ snapshot.readiness_score }}/100</div>
+                    <p class="text-xs text-slate-300 mt-1 max-w-xl">{{ snapshot.verdict_note }}</p>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-right text-xs">
+                    <div><span class="text-slate-400 block">Setup Cost</span><strong>₹{{ snapshot.total_setup_cost }}</strong></div>
+                    <div><span class="text-slate-400 block">Own Capital</span><strong>₹{{ snapshot.own_capital }}</strong></div>
+                    <div><span class="text-slate-400 block">Capital Gap</span><strong>₹{{ snapshot.capital_gap }}</strong></div>
+                    <div><span class="text-slate-400 block">Safe EMI</span><strong class="text-emerald-400">₹{{ snapshot.safe_emi_limit }}/mo</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 Capital Structure Scenarios -->
+        <div class="grid sm:grid-cols-3 gap-4">
+            {% for s in snapshot.scenarios %}
+            <div class="bg-white border {% if s.key == 'recommended' %}border-brand-600 bg-brand-50/30{% else %}border-slate-200/90{% endif %} rounded-2xl p-4 shadow-sm text-xs">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-slate-900">{{ s.name }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">{{ s.badge }}</span>
+                </div>
+                <div class="flex justify-between py-0.5"><span class="text-slate-500">Loan</span><strong>₹{{ s.loan }}</strong></div>
+                <div class="flex justify-between py-0.5"><span class="text-slate-500">Monthly EMI</span><strong>₹{{ s.emi }}/mo</strong></div>
+                <div class="flex justify-between py-0.5"><span class="text-slate-500">Net Take-Home</span><strong>₹{{ s.net_monthly_income }}/mo</strong></div>
+                <p class="text-[11px] text-slate-500 mt-2">{{ s.note }}</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Gap-Matched Funding & Hyper-Local Context -->
+        <div class="grid sm:grid-cols-2 gap-4">
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-2.5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Gap-Matched Funding</h2>
+                {% for sc in snapshot.matched_schemes %}
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                        <div class="font-bold text-slate-900">{{ sc.name }}</div>
+                        <p class="text-slate-600 mt-0.5">{{ sc.fit }}</p>
+                    </div>
+                {% empty %}
+                    <p class="text-xs text-slate-400">No external scheme required.</p>
+                {% endfor %}
+            </div>
+
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-2 text-xs text-slate-600">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Hyper-Local Context</h2>
+                <p><strong class="text-slate-900">Demand:</strong> {{ insights.local_demand }}</p>
+                <p><strong class="text-slate-900">Risk:</strong> {{ insights.seasonal_risk }}</p>
+                <p><strong class="text-slate-900">Tip:</strong> {{ insights.cost_saving_tip }}</p>
+            </div>
+        </div>
+    {% else %}
+        <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-500">
+            This session does not have complete financial numbers yet.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

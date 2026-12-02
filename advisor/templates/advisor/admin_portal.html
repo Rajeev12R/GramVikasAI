@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Portal · GramVikas AI{% endblock %}
+
+{% block content %}
+<div class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Platform Operations</span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">Admin Portal</h1>
+        </div>
+        <a href="{% url 'advisor:workbench' %}"
+           class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition">
+            ← Back to Workbench
+        </a>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Plans</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ total_sessions }}</div>
+        </div>
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Structured Plans</div>
+            <div class="text-2xl font-extrabold text-emerald-700 mt-1">{{ ready_sessions }}</div>
+        </div>
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Registered Users</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ users_count }}</div>
+        </div>
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Top Sectors</div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+                {% for item in sector_stats|slice:":3" %}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 capitalize">
+                        {{ item.sector }} · {{ item.total }}
+                    </span>
+                {% empty %}
+                    <span class="text-xs text-slate-400">No sector data yet</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="grid lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Advisory Sessions Table -->
+        <section class="lg:col-span-8 bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-sm font-bold text-slate-900">Advisory Sessions</h2>
+                <form method="get" class="flex flex-wrap items-center gap-2">
+                    <input type="text" name="q" value="{{ q }}" placeholder="Search business, district, user..."
+                           class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:border-slate-400">
+                    <select name="sector" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:border-slate-400">
+                        <option value="">All sectors</option>
+                        {% for val, label in sector_choices %}
+                            <option value="{{ val }}" {% if selected_sector == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-brand-700 transition">
+                        Filter
+                    </button>
+                </form>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px]">
+                        <tr>
+                            <th class="px-4 py-3 text-left">Plan / Business</th>
+                            <th class="px-4 py-3 text-left">Entrepreneur</th>
+                            <th class="px-4 py-3 text-left">Location</th>
+                            <th class="px-4 py-3 text-left">Verdict</th>
+                            <th class="px-4 py-3 text-right">Gap</th>
+                            <th class="px-4 py-3 text-right"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for s in sessions %}
+                        <tr class="hover:bg-slate-50/60 transition">
+                            <td class="px-4 py-3">
+                                <div class="font-bold text-slate-900">{{ s.business_idea|default:s.title }}</div>
+                                <div class="text-[11px] text-slate-400 capitalize">{{ s.sector|default:"—" }} · {{ s.updated_at|date:"d M, H:i" }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-slate-600">
+                                {% if s.user %}{{ s.user.username }}{% else %}<span class="text-slate-400">Guest</span>{% endif %}
+                            </td>
+                            <td class="px-4 py-3 text-slate-600">
+                                {% if s.district or s.state %}{{ s.district }}{% if s.district and s.state %}, {% endif %}{{ s.state }}{% else %}—{% endif %}
+                            </td>
+                            <td class="px-4 py-3">
+                                {% if s.structuring_snapshot.ready %}
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if s.structuring_snapshot.verdict_tone == 'good' %}bg-emerald-50 text-emerald-700{% elif s.structuring_snapshot.verdict_tone == 'warn' %}bg-amber-50 text-amber-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+                                        {{ s.structuring_snapshot.verdict }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-slate-400">Draft</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-4 py-3 text-right font-semibold text-slate-800">
+                                {% if s.structuring_snapshot.ready %}₹{{ s.structuring_snapshot.capital_gap }}{% else %}—{% endif %}
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <a href="{% url 'advisor:admin_session_detail' s.id %}"
+                                   class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 hover:text-white font-semibold text-slate-700 transition">
+                                    Inspect
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-4 py-10 text-center text-slate-400">No advisory sessions found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Users Panel -->
+        <section class="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+                <h2 class="text-sm font-bold text-slate-900">Users</h2>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+                {% for u in users %}
+                <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                        <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                            {{ u.username }}
+                            {% if u.is_staff %}
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-900 text-white">Staff</span>
+                            {% endif %}
+                        </div>
+                        <div class="text-[11px] text-slate-400">{{ u.email|default:"No email" }}</div>
+                    </div>
+                    <div>
+                        {% if u.pk != request.user.pk and not u.is_superuser %}
+                            <form method="post" action="{% url 'advisor:admin_toggle_user' u.pk %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition {% if u.is_active %}border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200{% else %}border-slate-200 bg-slate-100 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700{% endif %}">
+                                    {% if u.is_active %}Active{% else %}Inactive{% endif %}
+                                </button>
+                            </form>
+                        {% else %}
+                            <span class="text-[11px] font-medium text-slate-400">Protected</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+    </div>
+</div>
+{% endblock %}

@@ -3,39 +3,38 @@ from django.test import TestCase
 from django.urls import reverse
 
 
-class SimplifiedAuthTests(TestCase):
+class EmailAuthTests(TestCase):
 
-    def test_register_with_simple_password_and_no_email(self):
-        """Users can sign up with just username + simple 4-char password (no email/confirm needed)."""
+    def test_register_with_email_and_simple_password(self):
         response = self.client.post(
             reverse("register"),
-            {"username": "ramesh", "password": "1234"},
+            {"email": "Ramesh@Example.com", "password": "1234"},
         )
-        self.assertRedirects(response, reverse("home"))
-        self.assertTrue(User.objects.filter(username="ramesh").exists())
+        self.assertRedirects(response, reverse("advisor:workbench"))
+        self.assertTrue(User.objects.filter(email="ramesh@example.com").exists())
+
+    def test_register_rejects_duplicate_email_case_insensitive(self):
+        User.objects.create_user(username="u1", email="ramesh@example.com", password="1234")
+        response = self.client.post(
+            reverse("register"),
+            {"email": "RAMESH@EXAMPLE.COM", "password": "1234"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(User.objects.filter(email__iexact="ramesh@example.com").count(), 1)
 
     def test_register_rejects_short_password_under_4_chars(self):
         response = self.client.post(
             reverse("register"),
-            {"username": "suresh", "password": "123"},
+            {"email": "suresh@example.com", "password": "123"},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(User.objects.filter(username="suresh").exists())
+        self.assertFalse(User.objects.filter(email="suresh@example.com").exists())
 
-    def test_login_case_insensitive_username_and_email(self):
+    def test_login_with_email_case_insensitive(self):
         User.objects.create_user(username="kisanUser", email="kisan@example.com", password="1234")
 
-        # Case-insensitive username login
-        resp1 = self.client.post(
+        resp = self.client.post(
             reverse("login"),
-            {"username": "KISANUSER", "password": "1234"},
+            {"email": "KISAN@EXAMPLE.COM", "password": "1234"},
         )
-        self.assertRedirects(resp1, reverse("home"))
-        self.client.logout()
-
-        # Email login
-        resp2 = self.client.post(
-            reverse("login"),
-            {"username": "kisan@example.com", "password": "1234"},
-        )
-        self.assertRedirects(resp2, reverse("home"))
+        self.assertRedirects(resp, reverse("advisor:workbench"))
